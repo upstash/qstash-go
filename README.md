@@ -78,4 +78,24 @@ err := receiver.Verify(qstash.VerifyOptions{
 // handle err
 ```
 
+### List message logs
+
+```
+client := qstash.NewClient("<QSTASH_TOKEN>")
+
+// Each message is returned once, with its log entries in `Logs`.
+messages, cursor, err := client.Events().Messages(qstash.ListMessageLogsOptions{
+    Count: 10,
+    Filter: qstash.EventFilter{
+        State: qstash.Delivered,
+    },
+})
+// handle err
+
+for _, m := range messages {
+    fmt.Println(m.MessageId, m.State, len(m.Logs))
+}
+// pass cursor as ListMessageLogsOptions.Cursor to fetch the next page, it's empty when there are no more messages
+```
+
 Additional methods are available for managing url groups, schedules, and messages.
