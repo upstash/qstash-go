@@ -554,3 +554,63 @@ func (l *ListEventsOptions) Params() url.Values {
 	}
 	return params
 }
+
+// LogOrder is the order in which message logs are returned.
+type LogOrder string
+
+var (
+	// LatestFirst returns the most recent messages first. This is the default.
+	LatestFirst LogOrder = "latestFirst"
+	// EarliestFirst returns the oldest messages first.
+	EarliestFirst LogOrder = "earliestFirst"
+)
+
+type ListMessageLogsOptions struct {
+	// Cursor is the starting point for listing messages.
+	Cursor string
+	// Count is the maximum number of messages to return.
+	Count int
+	// Order is the order of the returned messages. Defaults to LatestFirst.
+	Order LogOrder
+	// Filter is the filter to apply.
+	// Filter.Api is not supported when listing message logs and is ignored.
+	Filter EventFilter
+}
+
+func (l *ListMessageLogsOptions) Params() url.Values {
+	params := url.Values{}
+	if l.Cursor != "" {
+		params.Set("cursor", l.Cursor)
+	}
+	if l.Count > 0 {
+		params.Set("count", strconv.Itoa(l.Count))
+	}
+	if l.Order != "" {
+		params.Set("order", string(l.Order))
+	}
+	if l.Filter.MessageId != "" {
+		params.Set("messageId", l.Filter.MessageId)
+	}
+	if l.Filter.State != "" {
+		params.Set("state", string(l.Filter.State))
+	}
+	if l.Filter.Url != "" {
+		params.Set("url", l.Filter.Url)
+	}
+	if l.Filter.UrlGroup != "" {
+		params.Set("topicName", l.Filter.UrlGroup)
+	}
+	if l.Filter.ScheduleId != "" {
+		params.Set("scheduleId", l.Filter.ScheduleId)
+	}
+	if l.Filter.Queue != "" {
+		params.Set("queueName", l.Filter.Queue)
+	}
+	if !l.Filter.FromDate.IsZero() {
+		params.Set("fromDate", strconv.FormatInt(l.Filter.FromDate.UnixMilli(), 10))
+	}
+	if !l.Filter.ToDate.IsZero() {
+		params.Set("toDate", strconv.FormatInt(l.Filter.ToDate.UnixMilli(), 10))
+	}
+	return params
+}
