@@ -110,8 +110,9 @@ type MessageLog struct {
 	QueueName string `json:"queueName,omitempty"`
 	// Header is the HTTP headers sent to the destination.
 	Header map[string][]string `json:"header,omitempty"`
-	// Body is the body of the message.
-	Body []byte `json:"body,omitempty"`
+	// Body is the base64 encoded body of the message.
+	// It is a placeholder string instead when the body is redacted (see RedactFields).
+	Body string `json:"body,omitempty"`
 	// Timeout is the HTTP timeout of the message in seconds.
 	Timeout int64 `json:"timeout,omitempty"`
 	// Method is the HTTP method used to deliver the message.
@@ -170,8 +171,9 @@ type MessageLogEntry struct {
 	NextDeliveryTime int64 `json:"nextDeliveryTime,omitempty"`
 	// ResponseStatus is the HTTP status code returned by the destination.
 	ResponseStatus int `json:"responseStatus,omitempty"`
-	// ResponseBody is the body returned by the destination.
-	ResponseBody []byte `json:"responseBody,omitempty"`
+	// ResponseBody is the base64 encoded body returned by the destination.
+	// It is a placeholder string instead when the response body is redacted.
+	ResponseBody string `json:"responseBody,omitempty"`
 	// ResponseHeaders is the HTTP headers returned by the destination.
 	ResponseHeaders map[string][]string `json:"responseHeaders,omitempty"`
 	// Duration is the duration of the delivery attempt in milliseconds.

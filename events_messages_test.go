@@ -88,7 +88,7 @@ func TestEventsMessagesRequest(t *testing.T) {
 	assert.Equal(t, "msg_1", m.MessageId)
 	assert.Equal(t, "my-group", m.UrlGroup)
 	assert.Equal(t, []string{"application/json"}, m.Header["Content-Type"])
-	assert.Equal(t, `{"hello":"world"}`, string(m.Body))
+	assert.Equal(t, "eyJoZWxsbyI6IndvcmxkIn0=", m.Body)
 	assert.Equal(t, "POST", m.Method)
 	assert.Equal(t, 3, m.MaxRetries)
 	assert.Equal(t, []string{"a", "b"}, m.Labels)
@@ -100,7 +100,7 @@ func TestEventsMessagesRequest(t *testing.T) {
 	assert.Equal(t, int64(1700000001000), entry.Time)
 	assert.Equal(t, Delivered, entry.State)
 	assert.Equal(t, 200, entry.ResponseStatus)
-	assert.Equal(t, "ok", string(entry.ResponseBody))
+	assert.Equal(t, "b2s=", entry.ResponseBody)
 	assert.Equal(t, []string{"1", "2"}, entry.ResponseHeaders["X-Test"])
 	assert.Equal(t, int64(42), entry.Duration)
 }
@@ -142,4 +142,28 @@ func TestEventsMessages(t *testing.T) {
 		}
 		return !subT.Failed()
 	}, time.Second*10, time.Millisecond*100)
+}
+
+func TestEventsMessagesRedactedBody(t *testing.T) {
+	t.Setenv(urlEnvProperty, "")
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"messages": [{
+			"messageId": "msg_1",
+			"url": "https://example.com",
+			"body": "[REDACTED, len=17, size=17 B]",
+			"redactFields": ["body"],
+			"state": "DELIVERED",
+			"logs": [{"time": 1, "state": "DELIVERED", "responseBody": "[REDACTED, len=2, size=2 B]"}]
+		}]}`))
+	}))
+	defer server.Close()
+
+	client := NewClientWith(Options{Url: server.URL, Token: "test-token"})
+	messages, _, err := client.Events().Messages(ListMessageLogsOptions{})
+	assert.NoError(t, err)
+	assert.Len(t, messages, 1)
+	assert.Equal(t, "[REDACTED, len=17, size=17 B]", messages[0].Body)
+	assert.Equal(t, "[REDACTED, len=2, size=2 B]", messages[0].Logs[0].ResponseBody)
 }
