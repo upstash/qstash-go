@@ -145,6 +145,9 @@ func (c *Client) PublishJSON(options PublishJSONOptions) (result PublishOrEnqueu
 
 // Enqueue enqueues a message, after creating the queue if it does not exist.
 func (c *Client) Enqueue(options EnqueueOptions) (result PublishOrEnqueueResponse, err error) {
+	if err := validateIds(options.Queue); err != nil {
+		return PublishOrEnqueueResponse{}, err
+	}
 	destination, err := getDestination(options.Url, "", options.Api)
 	if err != nil {
 		return
@@ -166,6 +169,9 @@ func (c *Client) Enqueue(options EnqueueOptions) (result PublishOrEnqueueRespons
 // EnqueueJSON enqueues a message, after creating the queue if it does not exist.
 // It automatically serializes the body as JSON string, and setting content type to `application/json`.
 func (c *Client) EnqueueJSON(options EnqueueJSONOptions) (result PublishOrEnqueueResponse, err error) {
+	if err := validateIds(options.Queue); err != nil {
+		return PublishOrEnqueueResponse{}, err
+	}
 	destination, err := getDestination(options.Url, "", options.Api)
 	if err != nil {
 		return
@@ -268,6 +274,9 @@ func (c *Client) BatchJSON(options []BatchJSONOptions) (results [][]PublishOrEnq
 
 // Get gets the message by its id.
 func (m *Messages) Get(messageId string) (message Message, err error) {
+	if err := validateIds(messageId); err != nil {
+		return Message{}, err
+	}
 	opts := requestOptions{
 		method: http.MethodGet,
 		path:   fmt.Sprintf("/v2/messages/%s", messageId),
@@ -286,6 +295,9 @@ func (m *Messages) Get(messageId string) (message Message, err error) {
 // delivered in the future. If a message is in flight to your API,
 // it might be too late to cancel.
 func (m *Messages) Cancel(messageId string) error {
+	if err := validateIds(messageId); err != nil {
+		return err
+	}
 	opts := requestOptions{
 		method: http.MethodDelete,
 		path:   fmt.Sprintf("/v2/messages/%s", messageId),
@@ -296,6 +308,12 @@ func (m *Messages) Cancel(messageId string) error {
 
 // CancelMany cancels delivery of given messages.
 func (m *Messages) CancelMany(messageIds []string) (int, error) {
+	if len(messageIds) == 0 {
+		return 0, nil
+	}
+	if err := validateIds(messageIds...); err != nil {
+		return 0, err
+	}
 	payload, err := json.Marshal(map[string][]string{"messageIds": messageIds})
 	if err != nil {
 		return 0, err

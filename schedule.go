@@ -99,6 +99,9 @@ func (s *Schedules) CreateJSON(schedule ScheduleJSONOptions) (scheduleId string,
 
 // Get retrieves the schedule by its id.
 func (s *Schedules) Get(scheduleId string) (schedule Schedule, err error) {
+	if err := validateIds(scheduleId); err != nil {
+		return Schedule{}, err
+	}
 	opts := requestOptions{
 		method: http.MethodGet,
 		path:   fmt.Sprintf("/v2/Schedules/%s", scheduleId),
@@ -128,6 +131,9 @@ func (s *Schedules) List() (schedules []Schedule, err error) {
 // Pause pauses the schedule.
 // A paused schedule will not produce new messages until it is resumed.
 func (s *Schedules) Pause(scheduleId string) (err error) {
+	if err := validateIds(scheduleId); err != nil {
+		return err
+	}
 	opts := requestOptions{
 		method: http.MethodPatch,
 		path:   fmt.Sprintf("/v2/schedules/%s/pause", scheduleId),
@@ -138,6 +144,9 @@ func (s *Schedules) Pause(scheduleId string) (err error) {
 
 // Resume resumes the schedule.
 func (s *Schedules) Resume(scheduleId string) (err error) {
+	if err := validateIds(scheduleId); err != nil {
+		return err
+	}
 	opts := requestOptions{
 		method: http.MethodPatch,
 		path:   fmt.Sprintf("/v2/schedules/%s/resume", scheduleId),
@@ -148,6 +157,9 @@ func (s *Schedules) Resume(scheduleId string) (err error) {
 
 // Delete deletes the schedule.
 func (s *Schedules) Delete(scheduleId string) (err error) {
+	if err := validateIds(scheduleId); err != nil {
+		return err
+	}
 	opts := requestOptions{
 		method: http.MethodDelete,
 		path:   fmt.Sprintf("/v2/schedules/%s", scheduleId),

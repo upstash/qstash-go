@@ -56,6 +56,9 @@ func (c *Queues) Upsert(queue Queue) (err error) {
 
 // Get retrieves a queue by its name.
 func (c *Queues) Get(name string) (schedule QueueWithLag, err error) {
+	if err := validateIds(name); err != nil {
+		return QueueWithLag{}, err
+	}
 	opts := requestOptions{
 		method: http.MethodGet,
 		path:   fmt.Sprintf("/v2/queues/%s", name),
@@ -84,6 +87,9 @@ func (c *Queues) List() (schedules []QueueWithLag, err error) {
 
 // Delete deletes a queue by its name.
 func (c *Queues) Delete(queue string) (err error) {
+	if err := validateIds(queue); err != nil {
+		return err
+	}
 	opts := requestOptions{
 		method: http.MethodDelete,
 		path:   fmt.Sprintf("/v2/queues/%s", queue),
@@ -95,6 +101,9 @@ func (c *Queues) Delete(queue string) (err error) {
 // Pause pauses the queue.
 // A paused queue will not deliver messages until it is resumed.
 func (c *Queues) Pause(queue string) (err error) {
+	if err := validateIds(queue); err != nil {
+		return err
+	}
 	opts := requestOptions{
 		method: http.MethodPost,
 		path:   fmt.Sprintf("/v2/queues/%s/pause", queue),
@@ -105,6 +114,9 @@ func (c *Queues) Pause(queue string) (err error) {
 
 // Resume resumes the queue.
 func (c *Queues) Resume(queue string) (err error) {
+	if err := validateIds(queue); err != nil {
+		return err
+	}
 	opts := requestOptions{
 		method: http.MethodPost,
 		path:   fmt.Sprintf("/v2/queues/%s/resume", queue),
