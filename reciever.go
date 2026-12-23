@@ -3,7 +3,6 @@ package qstash
 import (
 	"crypto/sha256"
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"github.com/golang-jwt/jwt/v5"
 	"os"
@@ -13,6 +12,7 @@ import (
 
 var (
 	ErrInvalidSignature = fmt.Errorf("failed to validate signature")
+	ErrNoSigningKey     = fmt.Errorf("no signing key is set")
 )
 
 // Receiver offers a simple way to verify the signature of a request.
@@ -46,7 +46,7 @@ func verify(key string, opts VerifyOptions) (err error) {
 			return nil, ErrInvalidSignature
 		}
 		return []byte(key), nil
-	}, jwt.WithLeeway(opts.Tolerance), jwt.WithIssuer("Upstash"))
+	}, jwt.WithLeeway(opts.Tolerance), jwt.WithIssuer("Upstash"), jwt.WithExpirationRequired(), jwt.WithValidMethods([]string{"HS256"}))
 	if err != nil {
 		return ErrInvalidSignature
 	}
@@ -81,10 +81,16 @@ type VerifyOptions struct {
 // Verify verifies the signature of a request.
 // It tries to verify the signature with the current signing key.
 // If that fails, maybe because you have rotated the keys recently, it will try to verify the signature with the next signing key.
+// Empty keys are skipped. If no key is set, it returns ErrNoSigningKey.
 func (r *Receiver) Verify(opts VerifyOptions) (err error) {
-	err = verify(r.CurrentSigningKey, opts)
-	if errors.Is(err, ErrInvalidSignature) {
-		err = verify(r.NextSigningKey, opts)
+	err = ErrNoSigningKey
+	for _, key := range []string{r.CurrentSigningKey, r.NextSigningKey} {
+		if strings.TrimSpace(key) == "" {
+			continue
+		}
+		if err = verify(key, opts); err == nil {
+			return nil
+		}
 	}
-	return
+	return err
 }
