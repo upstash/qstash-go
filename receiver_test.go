@@ -83,3 +83,65 @@ func TestFailedVerify(t *testing.T) {
 	})
 	assert.Error(t, err)
 }
+
+func TestVerifySigningKeys(t *testing.T) {
+	const body = `{"hello":"world"}`
+
+	tests := []struct {
+		name          string
+		current, next string
+		signedWith    string
+		want          error
+	}{
+		{"current key", "current", "next", "current", nil},
+		{"next key", "current", "next", "next", nil},
+		{"only current key", "current", "", "current", nil},
+		{"only next key", "", "next", "next", nil},
+		{"unknown key", "current", "next", "other", ErrInvalidSignature},
+		{"empty key, both set", "current", "next", "", ErrInvalidSignature},
+		{"empty key, no next key", "current", "", "", ErrInvalidSignature},
+		{"empty key, no current key", "", "next", "", ErrInvalidSignature},
+		{"blank key", "current", " ", " ", ErrInvalidSignature},
+		{"no keys", "", "", "", ErrNoSigningKey},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			signature, err := sign(body, tt.signedWith)
+			assert.NoError(t, err)
+
+			err = NewReceiver(tt.current, tt.next).Verify(VerifyOptions{Signature: signature, Body: body})
+			assert.ErrorIs(t, err, tt.want)
+		})
+	}
+}
+
+func TestVerifyTokenRequirements(t *testing.T) {
+	const body = `{"hello":"world"}`
+	hash := sha256.Sum256([]byte(body))
+	expiry := time.Now().Add(time.Minute).Unix()
+
+	tests := []struct {
+		name   string
+		method jwt.SigningMethod
+		exp    any
+		want   error
+	}{
+		{"valid", jwt.SigningMethodHS256, expiry, nil},
+		{"no expiry", jwt.SigningMethodHS256, nil, ErrInvalidSignature},
+		{"expired", jwt.SigningMethodHS256, time.Now().Add(-time.Minute).Unix(), ErrInvalidSignature},
+		{"other algorithm", jwt.SigningMethodHS512, expiry, ErrInvalidSignature},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			payload := jwt.MapClaims{"iss": "Upstash", "body": base64.URLEncoding.EncodeToString(hash[:])}
+			if tt.exp != nil {
+				payload["exp"] = tt.exp
+			}
+			signature, err := jwt.NewWithClaims(tt.method, payload).SignedString([]byte("current"))
+			assert.NoError(t, err)
+
+			err = NewReceiver("current", "next").Verify(VerifyOptions{Signature: signature, Body: body})
+			assert.ErrorIs(t, err, tt.want)
+		})
+	}
+}
