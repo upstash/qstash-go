@@ -59,6 +59,9 @@ type listDlqResponse struct {
 
 // Get retrieves a message from the DLQ by its unique ID.
 func (d *Dlq) Get(dlqId string) (dlqMessage DlqMessage, err error) {
+	if err := validateIds(dlqId); err != nil {
+		return DlqMessage{}, err
+	}
 	opts := requestOptions{
 		method: http.MethodGet,
 		path:   fmt.Sprintf("/v2/dlq/%s", dlqId),
@@ -91,6 +94,9 @@ func (d *Dlq) List(options ListDlqOptions) (messages []DlqMessage, cursor string
 
 // Delete deletes a message from the Dlq by its unique ID.
 func (d *Dlq) Delete(dlqId string) error {
+	if err := validateIds(dlqId); err != nil {
+		return err
+	}
 	opts := requestOptions{
 		method: http.MethodDelete,
 		path:   fmt.Sprintf("/v2/dlq/%s", dlqId),
@@ -101,6 +107,12 @@ func (d *Dlq) Delete(dlqId string) error {
 
 // DeleteMany deletes multiple messages from the Dlq and returns the number of deleted messages.
 func (d *Dlq) DeleteMany(dlqIds []string) (int, error) {
+	if len(dlqIds) == 0 {
+		return 0, nil
+	}
+	if err := validateIds(dlqIds...); err != nil {
+		return 0, err
+	}
 	payload, err := json.Marshal(map[string][]string{"dlqIds": dlqIds})
 	if err != nil {
 		return 0, err

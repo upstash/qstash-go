@@ -33,6 +33,9 @@ type UrlGroup struct {
 
 // Publish publishes a message to QStash.
 func (u *UrlGroups) Publish(po PublishUrlGroupOptions) (result []PublishOrEnqueueResponse, err error) {
+	if err := validateIds(po.UrlGroup); err != nil {
+		return nil, err
+	}
 	opts := requestOptions{
 		method: http.MethodPost,
 		path:   fmt.Sprintf("/v2/publish/%s", po.UrlGroup),
@@ -50,6 +53,9 @@ func (u *UrlGroups) Publish(po PublishUrlGroupOptions) (result []PublishOrEnqueu
 // PublishJSON publishes a message to QStash, automatically serializing the body as JSON string,
 // and setting content type to `application/json`.
 func (u *UrlGroups) PublishJSON(message PublishUrlGroupJSONOptions) (result []PublishOrEnqueueResponse, err error) {
+	if err := validateIds(message.UrlGroup); err != nil {
+		return nil, err
+	}
 	payload, err := json.Marshal(message.Body)
 	if err != nil {
 		return
@@ -70,6 +76,9 @@ func (u *UrlGroups) PublishJSON(message PublishUrlGroupJSONOptions) (result []Pu
 
 // Enqueue enqueues a message, after creating the queue if it does not exist.
 func (u *UrlGroups) Enqueue(options EnqueueUrlGroupOptions) (result []PublishOrEnqueueResponse, err error) {
+	if err := validateIds(options.Queue, options.UrlGroup); err != nil {
+		return nil, err
+	}
 	opts := requestOptions{
 		method: http.MethodPost,
 		header: options.headers(),
@@ -87,6 +96,9 @@ func (u *UrlGroups) Enqueue(options EnqueueUrlGroupOptions) (result []PublishOrE
 // EnqueueJSON enqueues a message, after creating the queue if it does not exist.
 // It automatically serializes the body as JSON string, and setting content type to `application/json`.
 func (u *UrlGroups) EnqueueJSON(message EnqueueUrlGroupJSONOptions) (result []PublishOrEnqueueResponse, err error) {
+	if err := validateIds(message.Queue, message.UrlGroup); err != nil {
+		return nil, err
+	}
 	payload, err := json.Marshal(message.Body)
 	if err != nil {
 		return
@@ -109,6 +121,9 @@ func (u *UrlGroups) EnqueueJSON(message EnqueueUrlGroupJSONOptions) (result []Pu
 // If the url group or the endpoint does not exist, it will be created.
 // If the endpoint exists, it will be updated.
 func (u *UrlGroups) UpsertEndpoints(urlGroup string, endpoints []Endpoint) (err error) {
+	if err := validateIds(urlGroup); err != nil {
+		return err
+	}
 	for _, endpoint := range endpoints {
 		if endpoint.Url == "" {
 			err = fmt.Errorf("`url` of the endpoint must be provided")
@@ -134,6 +149,9 @@ func (u *UrlGroups) UpsertEndpoints(urlGroup string, endpoints []Endpoint) (err 
 // RemoveEndpoints removes one or more endpoints from an url group.
 // If all endpoints have been removed, the url group will be deleted.
 func (u *UrlGroups) RemoveEndpoints(urlGroup string, endpoints []Endpoint) (err error) {
+	if err := validateIds(urlGroup); err != nil {
+		return err
+	}
 	for _, endpoint := range endpoints {
 		if endpoint.Url == "" && endpoint.Name == "" {
 			err = fmt.Errorf("one of `url` or `name` of the endpoint must be provided")
@@ -158,6 +176,9 @@ func (u *UrlGroups) RemoveEndpoints(urlGroup string, endpoints []Endpoint) (err 
 
 // Get retrieves the url group by its name.
 func (u *UrlGroups) Get(urlGroup string) (result UrlGroup, err error) {
+	if err := validateIds(urlGroup); err != nil {
+		return UrlGroup{}, err
+	}
 	opts := requestOptions{
 		method: http.MethodGet,
 		path:   fmt.Sprintf("/v2/topics/%s", urlGroup),
@@ -192,6 +213,9 @@ func (u *UrlGroups) List() (result []UrlGroup, err error) {
 
 // Delete deletes the url group and all its endpoints.
 func (u *UrlGroups) Delete(urlGroup string) (err error) {
+	if err := validateIds(urlGroup); err != nil {
+		return err
+	}
 	opts := requestOptions{
 		method: http.MethodDelete,
 		path:   fmt.Sprintf("/v2/topics/%s", urlGroup),
