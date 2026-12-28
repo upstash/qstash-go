@@ -87,7 +87,7 @@ func webhook(receiver *qstash.Receiver, url string) http.HandlerFunc {
 
 		// QStash delivers at least once: use the message ID to skip duplicates
 		// if processing a message twice is a problem.
-		log.Printf("message %s, attempt %s: %s",
+		log.Printf("message %s, retried %s times: %s",
 			r.Header.Get("Upstash-Message-Id"), r.Header.Get("Upstash-Retried"), body)
 
 		// Any status other than 2xx makes QStash retry the message.
