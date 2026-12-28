@@ -79,3 +79,5 @@ err := receiver.Verify(qstash.VerifyOptions{
 ```
 
 Additional methods are available for managing url groups, schedules, and messages.
+
+See the [examples](./examples) for complete programs.
